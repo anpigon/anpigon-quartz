@@ -128,14 +128,18 @@ export function optimize(publicDir, config) {
     for (const p of pages) if (!p.noindex) m.set(p[key], (m.get(p[key]) ?? 0) + 1)
     return m
   }
-  const titles = count("title")
-  for (const p of pages) {
-    const parent = p.slug
-      .replace(/\/index$/, "")
-      .split("/")
-      .slice(0, -1)
-      .pop()
-    if (!p.noindex && titles.get(p.title) > 1 && parent) p.title = `${p.title} — ${parent}`
+  // 한 단계로 안 갈리면 그 위 폴더까지 붙인다.
+  for (let depth = 1; depth <= 6; depth++) {
+    const titles = count("title")
+    for (const p of pages) {
+      if (p.noindex || titles.get(p.title) < 2) continue
+      const folder = p.slug
+        .replace(/\/index$/, "")
+        .split("/")
+        .slice(0, -1)
+        .at(-depth)
+      if (folder) p.title = `${p.title} — ${folder}`
+    }
   }
   const descriptions = count("description")
   for (const p of pages)
